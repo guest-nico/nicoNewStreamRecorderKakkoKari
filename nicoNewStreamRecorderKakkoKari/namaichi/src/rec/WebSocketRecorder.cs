@@ -93,6 +93,7 @@ namespace namaichi.rec
 		private string commentFileName = null;
 		private bool isFirstCommentAfterOpenWsc = false;
 		private string engineMode = null;
+		private string segmentSaveType = null;
 		
 		//private bool isXmlComment = true;
 		private XmlCommentGetter_ontime xcg = null;
@@ -191,6 +192,7 @@ namespace namaichi.rec
 			this.isGetCommentXml = bool.Parse(rm.cfg.get("IsgetcommentXml"));
 			this.isGetCommentXmlInfo = bool.Parse(rm.cfg.get("IsgetcommentXmlInfo"));
 			this.engineMode = rm.cfg.get("EngineMode");
+			this.segmentSaveType = rm.cfg.get("segmentSaveType");
 			
 			if (ri.isChase && !isSaveComment) isHokan = true;
 			isConvertSpace = bool.Parse(rm.cfg.get("IsCommentConvertSpace"));
@@ -990,7 +992,8 @@ namespace namaichi.rec
 			if (bool.Parse(isGetComment) && commentSW == null && !rfu.isPlayOnlyMode) {
 				if (DateTime.Now < lastOpenCommentSwDt + TimeSpan.FromSeconds(3) 
 				    	&& (rec.engineMode != "0" && rec.engineMode != "3")) {
-					var __commentFileName = util.getOkCommentFileName(rm.cfg, commentFileName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+					//var __commentFileName = util.getOkCommentFileName(rm.cfg, commentFileName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+					var __commentFileName = getOkCommentFileName(commentFileName);
 					try {
 						File.Delete(__commentFileName);
 					} catch (Exception ee) {addDebugBuf(ee.Message + ee.Source + ee.StackTrace + ee.TargetSite);}
@@ -999,7 +1002,8 @@ namespace namaichi.rec
 				var fName = (commentFileName == null) ? ri.recFolderFile[1] : incrementRecFolderFile(commentFileName);
 				//var fName = (commentFileName == null) ? recFolderFile[1] : incrementRecFolderFile(commentFileName);
 				commentFileName = fName;
-				var _commentFileName = util.getOkCommentFileName(rm.cfg, fName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+				//var _commentFileName = util.getOkCommentFileName(rm.cfg, fName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+				var _commentFileName = getOkCommentFileName(fName);
 				var isExists = File.Exists(_commentFileName);
 				commentSW = new StreamWriter(_commentFileName, false, System.Text.Encoding.UTF8);
 				lastOpenCommentSwDt = DateTime.Now;
@@ -1017,8 +1021,6 @@ namespace namaichi.rec
 						commentSW.WriteLine("[");
 					}
 				}
-				
-		       
 			}
 		}
 		private void pongWsc(WebSocket _wsc) {
@@ -1249,51 +1251,11 @@ namespace namaichi.rec
 			
 			chatinfo.contents = util.getReplacedComment(chatinfo.contents, commentReplaceList);
 			if (isDisplay)
-				addDisplayComment(chatinfo);
+				addDisplayComment(chatinfo, rm, ri);
 
 		}
-		private void addDisplayComment(namaichi.info.ChatInfo chat) {
-			
-			if (chat.root.Equals("thread")) return;
-			if (chat.contents == "再読み込みを行いました<br>読み込み中のままの方はお手数ですがプレイヤー下の更新ボタンをお試し下さい") {
-				addDebugBuf("chat 再読み込みを行いました");
-				return;
-			}
-			if (chat.contents == null) return;
-//			var time = util.getUnixToDatetime(chat.vpos / 100);
-//			var unixKijunDt = new DateTime(1970, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc);
-			//var __time = chat.date - ri.si.openTime; //- (60 * 60 * 9);
-			var __time = chat.vposOriginal / 100;
-
-//			var __timeDt = util.getUnixToDatetime(__time);
-//			var openTimeDt = util.getUnixToDatetime(openTime);
-//			var __timeDt0 = __timeDt - openTimeDt;
-//			var __timeDt1 = __timeDt0. - new timespunixKijunDt;
-			var isMinus = __time < 0;
-			if (isMinus) __time *= -1;
-			var h = (int)(__time / (60 * 60));
-			var m = (int)((__time % (60 * 60)) / 60);
-			var _m = (m < 10) ? ("0" + m.ToString()) : m.ToString();
-			var s = __time % 60;
-			var _s = (s < 10) ? ("0" + s.ToString()) : s.ToString();
-			var keikaTime = h + ":" + _m + ":" + _s + "";
-			if (isMinus) keikaTime = "-" + keikaTime;
-			/*
-//			- unixKijunDt;
-			
-//			var __time = new TimeSpan(chat.vpos * 10000);
-			var h = (int)(__timeSpan.TotalHours);
-			var m = __timeSpan.Minutes;
-			var s = __timeSpan.Seconds;
-			*/
-//			- new TimeSpan(9,0,0);
-			var c = (chat.premium == "3") ? "red" :
-				((chat.premium == "7") ? "blue" : "black");
-			
-			//if (!isTimeShift || isRealtimeChase)
-			if (!ri.si.isTimeShift || ri.isChase)
-				rm.form.addComment(keikaTime, chat.contents, chat.userId, chat.score, c);
-			if (rm.form.player != null) rm.form.player.addComment(keikaTime, chat.contents, chat.userId, chat.score, c);
+		public void addDisplayComment(namaichi.info.ChatInfo chat, RecordingManager rm, RecordInfo ri) {
+			rm.form.addComment(chat, rm, ri);
 			
 		}
 		private bool isFirstChoiceQuality(string currentQuality, string bestGettableQuolity) {
@@ -1611,7 +1573,8 @@ namespace namaichi.rec
 					if (bool.Parse(rm.cfg.get("IsgetComment")) && commentSW == null && !rfu.isPlayOnlyMode) {
 						if (DateTime.Now < lastOpenCommentSwDt + TimeSpan.FromSeconds(3) 
 						    	&& (rec.engineMode != "0" && rec.engineMode != "3")) {
-							var __commentFileName = util.getOkCommentFileName(rm.cfg, commentFileName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+							//var __commentFileName = util.getOkCommentFileName(rm.cfg, commentFileName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+							var __commentFileName = getOkCommentFileName(commentFileName);
 							try {
 								File.Delete(__commentFileName);
 							} catch (Exception e) {addDebugBuf(e.Message + e.Source + e.StackTrace + e.TargetSite);}
@@ -1619,7 +1582,8 @@ namespace namaichi.rec
 			
 						var fName = (commentFileName == null) ? ri.recFolderFile[1] : incrementRecFolderFile(commentFileName);
 						commentFileName = fName;
-						var _commentFileName = util.getOkCommentFileName(rm.cfg, fName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+						//var _commentFileName = util.getOkCommentFileName(rm.cfg, fName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+						var _commentFileName = getOkCommentFileName(fName);
 						var isExists = File.Exists(_commentFileName);
 						commentSW = new StreamWriter(_commentFileName, false, System.Text.Encoding.UTF8);
 						lastOpenCommentSwDt = DateTime.Now;
@@ -2082,6 +2046,11 @@ namespace namaichi.rec
 				return chatinfo.getFormatXml(ri.si.beginTime + vposStartTime);
 			}
 		}
+		public string getOkCommentFileName(string fName) {
+			return util.getOkCommentFileName(isGetCommentXml, 
+					engineMode, segmentSaveType, fName, ri.si.lvid, 
+					ri.si.isTimeShift, ri.si.isRtmpOnlyPage);
+		}
 		class cookies {
 				public string name = null;
 				public string value = null;
@@ -2105,7 +2074,8 @@ namespace namaichi.rec
 					     	|| ri.recFolderFile[1].IndexOf("{c}") > -1);
 				if (commentSW != null && isOriginalFileName && commentFileName != null) {
 					var newName = ri.recFolderFile[1].Replace("{w}", visitCount).Replace("{c}", commentCount);
-					newName = util.getOkCommentFileName(rm.cfg, newName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+					//newName = util.getOkCommentFileName(rm.cfg, newName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
+					newName = getOkCommentFileName(newName);
 					//var curName = util.getOkCommentFileName(rm.cfg, commentFileName, ri.si.lvid, ri.si.isTimeShift, ri.isRtmp);
 					var curName = ((FileStream)commentSW.BaseStream).Name;
 					if (commentSW != null && curName != newName && !File.Exists(newName) && File.Exists(curName)) {

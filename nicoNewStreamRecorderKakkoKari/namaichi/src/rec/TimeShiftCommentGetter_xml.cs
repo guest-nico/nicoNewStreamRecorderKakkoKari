@@ -461,7 +461,8 @@ namespace namaichi.rec
 			for (int j = 1; j < fileNum + 1; j++) {
 				if (j != 0) recFolderFile = incrementRecFolderFile(recFolderFile);
 				
-				fileName = util.getOkCommentFileName(rm.cfg, recFolderFile, lvid, true, isRtmp);
+				fileName = ((WebSocketRecorder)rp).getOkCommentFileName(recFolderFile);
+				//fileName = util.getOkCommentFileName(rm.cfg, recFolderFile, lvid, true, isRtmp);
 				using (var w = new StreamWriter(fileName + "_", false, System.Text.Encoding.UTF8)) {
 					if (isGetXml) {
 						w.WriteLine("<?xml version='1.0' encoding='UTF-8'?>");

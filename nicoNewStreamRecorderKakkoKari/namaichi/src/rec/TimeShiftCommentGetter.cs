@@ -57,6 +57,7 @@ namespace namaichi.rec
 		string threadLine;
 		bool isGetXml = true;
 		bool isGetCommentXmlInfo = false;
+		string engineMode = "0";
 		//public List<GotCommentInfo> gotCommentList = new List<GotCommentInfo>();
 		//public List<GotCommentInfo> gotCommentListBuf = new List<GotCommentInfo>();
 		
@@ -114,6 +115,7 @@ namespace namaichi.rec
 			this.container = container;
 			this.isGetXml = bool.Parse(rm.cfg.get("IsgetcommentXml"));
 			this.isGetCommentXmlInfo = bool.Parse(rm.cfg.get("IsgetcommentXmlInfo"));
+			this.engineMode = rm.cfg.get("EngineMode");
 			//this.programType = programType;
 			//this._openTime = _openTime;
 			this.rp = rp;
@@ -557,7 +559,8 @@ namespace namaichi.rec
 				for (int j = 0; j < fileNum; j++) {
 					if (j != 0) recFolderFile = incrementRecFolderFile(recFolderFile);
 					
-					var fileName = util.getOkCommentFileName(rm.cfg, recFolderFile, lvid, true, isRtmp);
+					var fileName = ((WebSocketRecorder)rp).getOkCommentFileName(recFolderFile);
+					//var fileName = util.getOkCommentFileName(isGetXml, engineMode, segmentSaveType, recFolderFile, lvid, true, isRtmp);
 					if (isRtmp) {
 						//fileName = getTsRecordIndexRecFolderFile(fileName, j + 1);
 						fileName = rr.fileNameList[j] + 

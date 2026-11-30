@@ -78,6 +78,7 @@ namespace namaichi.rec
 			}
 			//var type = util.getRegGroup(res, "\"content_type\":\"(.+?)\"");
 			var type = util.getRegGroup(res, "&quot;providerType&quot;:&quot;(.+?)&");
+			
 			setInfo(data, form, type, recFolderFileInfo);
 //			var a = await setInfo(data, form, type, recFolderFileInfo).ConfigureAwait(false);
 			
@@ -118,7 +119,7 @@ namespace namaichi.rec
 			if (description != null) description = description.Replace("\\n", " ");
 			
 			
-			if (!isDescriptionTag) {
+			if (!isDescriptionTag && description != null) {
 				
 				try {
 					description = Regex.Replace(description, "<script>.*?</script>", "");
@@ -126,7 +127,7 @@ namespace namaichi.rec
 					description = description.Replace("\\\"", "\"");
 	//				description = description.Replace("", "\"");
 				} catch(Exception e) {
-					util.debugWriteLine(e.Message);
+					util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
 				}
 			}
 //			string hostUrl, groupUrl, gentei;
@@ -199,6 +200,7 @@ namespace namaichi.rec
 			form.setInfo(host, hostUrl, group, groupUrl, title, url, gentei, openTime, description, isJikken, formEndTime, isReservation);
 		}
 		private void setSamune(string data, MainForm form) {
+			if (samuneUrl == null) return;
 			form.setSamune(samuneUrl);
 		}
 		public void writeHosoInfo() {

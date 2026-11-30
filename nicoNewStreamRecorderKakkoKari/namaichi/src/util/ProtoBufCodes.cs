@@ -279,9 +279,289 @@ namespace namaichi.utility
             [global::ProtoBuf.ProtoEnum(Name = @"PERSONAL_INFORMATION")]
             PersonalInformation = 4,
         }
+    }
+    [global::ProtoBuf.ProtoContract()]
+    public partial class IchibaLauncherItemSet : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public IchibaLauncherItemSet()
+        {
+            Items = new global::System.Collections.Generic.List<Item>();
+            OnConstructor();
+        }
 
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"epoch")]
+        public long Epoch { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"items")]
+        public global::System.Collections.Generic.List<Item> Items { get; private set; }
+
+        [global::ProtoBuf.ProtoContract()]
+        public partial class Item : global::ProtoBuf.IExtensible
+        {
+            private global::ProtoBuf.IExtension __pbn__extensionData;
+            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            {
+                return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+            }
+            public Item()
+            {
+                Id = "";
+                entityId = "";
+                serviceName = "";
+                Title = "";
+                thumbnailUrl = "";
+                launchUrl = "";
+                OnConstructor();
+            }
+
+            partial void OnConstructor();
+
+            [global::ProtoBuf.ProtoMember(1, Name = @"id")]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string Id { get; set; }
+
+            [global::ProtoBuf.ProtoMember(2)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string entityId { get; set; }
+
+            [global::ProtoBuf.ProtoMember(3)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string serviceName { get; set; }
+
+            [global::ProtoBuf.ProtoMember(4, Name = @"title")]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string Title { get; set; }
+
+            [global::ProtoBuf.ProtoMember(5)]
+            public LaunchDialogType launchDialogType { get; set; }
+
+            [global::ProtoBuf.ProtoMember(6)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string thumbnailUrl { get; set; }
+
+            [global::ProtoBuf.ProtoMember(7)]
+            public int thumbnailWidth { get; set; }
+
+            [global::ProtoBuf.ProtoMember(8)]
+            public int thumbnailHeight { get; set; }
+
+            [global::ProtoBuf.ProtoMember(9)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string launchUrl { get; set; }
+
+            [global::ProtoBuf.ProtoMember(10)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string addedUserId
+            {
+                get { return __pbn__addedUserId ?? ""; }
+                set { __pbn__addedUserId = value; }
+            }
+            public bool ShouldSerializeaddedUserId()
+            {
+                return __pbn__addedUserId != null;
+            }
+            public void ResetaddedUserId()
+            {
+                __pbn__addedUserId = null;
+            }
+            private string __pbn__addedUserId;
+
+            [global::ProtoBuf.ProtoMember(11)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string reportUrl
+            {
+                get { return __pbn__reportUrl ?? ""; }
+                set { __pbn__reportUrl = value; }
+            }
+            public bool ShouldSerializereportUrl()
+            {
+                return __pbn__reportUrl != null;
+            }
+            public void ResetreportUrl()
+            {
+                __pbn__reportUrl = null;
+            }
+            private string __pbn__reportUrl;
+
+            [global::ProtoBuf.ProtoMember(12, Name = @"running")]
+            public bool Running { get; set; }
+
+            [global::ProtoBuf.ProtoContract()]
+            public enum LaunchDialogType
+            {
+                [global::ProtoBuf.ProtoEnum(Name = @"SMALL")]
+                Small = 0,
+                [global::ProtoBuf.ProtoEnum(Name = @"RICHVIEW")]
+                Richview = 1,
+            }
+        }
+    }
+    [global::ProtoBuf.ProtoContract()]
+    public partial class AkashicMessageEvent : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public AkashicMessageEvent()
+        {
+            Type = "";
+            playId = "";
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"type")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string Type { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2)]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string playId { get; set; }
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"ignorable")]
+        public bool Ignorable { get; set; }
+
+        [global::ProtoBuf.ProtoMember(4, Name = @"transient")]
+        public bool Transient { get; set; }
+
+        [global::ProtoBuf.ProtoMember(5, Name = @"parameters")]
+        public global::Google.Protobuf.WellKnownTypes.Struct Parameters { get; set; }
+		
     }
 
+    [global::ProtoBuf.ProtoContract()]
+    public partial class AkashicStateRouting : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public AkashicStateRouting()
+        {
+            Joins = new global::System.Collections.Generic.List<AkashicMessageEvent>();
+            Continuations = new global::System.Collections.Generic.List<AkashicMessageEvent>();
+            Shareds = new global::System.Collections.Generic.List<AkashicMessageEvent>();
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"epoch")]
+        public long Epoch { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"join")]
+        public global::System.Collections.Generic.List<AkashicMessageEvent> Joins { get; private set; }
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"continuation")]
+        public global::System.Collections.Generic.List<AkashicMessageEvent> Continuations { get; private set; }
+
+        [global::ProtoBuf.ProtoMember(4, Name = @"shared")]
+        public global::System.Collections.Generic.List<AkashicMessageEvent> Shareds { get; private set; }
+
+    }
+    [global::ProtoBuf.ProtoContract()]
+    public partial class CreatorSupportGoalStatus : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public CreatorSupportGoalStatus()
+        {
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"display")]
+        public bool Display { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2)]
+        public GoalStatus goalStatus { get; set; }
+
+        [global::ProtoBuf.ProtoContract()]
+        public partial class GoalStatus : global::ProtoBuf.IExtensible
+        {
+            private global::ProtoBuf.IExtension __pbn__extensionData;
+            global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+            {
+                return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+            }
+            public GoalStatus()
+            {
+                rewardName = "";
+                rewardDisplayName = "";
+                OnConstructor();
+            }
+
+            partial void OnConstructor();
+
+            [global::ProtoBuf.ProtoMember(2)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string rewardName { get; set; }
+
+            [global::ProtoBuf.ProtoMember(3)]
+            [global::System.ComponentModel.DefaultValue("")]
+            public string rewardDisplayName { get; set; }
+
+            [global::ProtoBuf.ProtoMember(4)]
+            public double progressRatio { get; set; }
+
+            [global::ProtoBuf.ProtoMember(5)]
+            public long currentPoint { get; set; }
+
+            [global::ProtoBuf.ProtoMember(6)]
+            public long lowerPoint { get; set; }
+
+            [global::ProtoBuf.ProtoMember(7)]
+            public long upperPoint { get; set; }
+
+            [global::ProtoBuf.ProtoMember(8)]
+            public bool isAchieved { get; set; }
+        }
+    }
+    [global::ProtoBuf.ProtoContract()]
+    public partial class StreamStateChange : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public StreamStateChange()
+        {
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"epoch")]
+        public long Epoch { get; set; }
+
+        [global::ProtoBuf.ProtoMember(2)]
+        public State state { get; set; }
+
+        [global::ProtoBuf.ProtoContract()]
+        public enum State
+        {
+            [global::ProtoBuf.ProtoEnum(Name = @"PASSTHROUGH")]
+            Passthrough = 0,
+            [global::ProtoBuf.ProtoEnum(Name = @"PROCESSED")]
+            Processed = 1,
+        }
+    }
     [global::ProtoBuf.ProtoContract()]
     public partial class Chat : global::ProtoBuf.IExtensible
     {
@@ -1605,6 +1885,17 @@ namespace namaichi.utility
         [global::ProtoBuf.ProtoMember(10, Name = @"moderation_announcement")]
         public ModerationAnnouncement ModerationAnnouncement { get; set; }
 
+        [global::ProtoBuf.ProtoMember(11, Name = @"ichiba_launcher")]
+        public IchibaLauncherItemSet IchibaLauncher { get; set; }
+
+        [global::ProtoBuf.ProtoMember(12, Name = @"stream_state_change")]
+        public StreamStateChange StreamStateChange { get; set; }
+
+        [global::ProtoBuf.ProtoMember(13, Name = @"akashic_state")]
+        public AkashicStateRouting AkashicState { get; set; }
+
+        [global::ProtoBuf.ProtoMember(14, Name = @"creator_support_goal_status")]
+        public CreatorSupportGoalStatus CreatorSupportGoalStatus { get; set; }
     }
 
     [global::ProtoBuf.ProtoContract()]
@@ -2150,12 +2441,181 @@ namespace namaichi.utility
             SupporterRegistered = 7,
             [global::ProtoBuf.ProtoEnum(Name = @"USER_LEVEL_UP")]
             UserLevelUp = 8,
+            [global::ProtoBuf.ProtoEnum(Name = @"USER_FOLLOW")]
+            UserFollow = 9,
+            [global::ProtoBuf.ProtoEnum(Name = @"CREATOR_SUPPORT_GOAL_ACHIEVEMENT")]
+            CreatorSupportGoalAchievement = 10,
         }
 
     }
 	
     
     
+}
+namespace Google.Protobuf.WellKnownTypes
+{
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class Struct : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public Struct()
+        {
+            Fields = new global::System.Collections.Generic.Dictionary<string, Value>();
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"fields")]
+        [global::ProtoBuf.ProtoMap]
+        public global::System.Collections.Generic.Dictionary<string, Value> Fields { get; private set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class Value : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public Value()
+        {
+            StringValue = "";
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"null_value")]
+        public NullValue NullValue
+        {
+            get { return __pbn__kind.Is(1) ? ((NullValue)__pbn__kind.Int32) : default(NullValue); }
+            set { __pbn__kind = new global::ProtoBuf.DiscriminatedUnion64Object(1, (int)value); }
+        }
+        public bool ShouldSerializeNullValue()
+        {
+            return __pbn__kind.Is(1);
+        }
+        public void ResetNullValue()
+        {
+            global::ProtoBuf.DiscriminatedUnion64Object.Reset(ref __pbn__kind, 1);
+        }
+
+        private global::ProtoBuf.DiscriminatedUnion64Object __pbn__kind;
+
+        [global::ProtoBuf.ProtoMember(2, Name = @"number_value")]
+        public double NumberValue
+        {
+            get { return __pbn__kind.Is(2) ? __pbn__kind.Double : default(double); }
+            set { __pbn__kind = new global::ProtoBuf.DiscriminatedUnion64Object(2, value); }
+        }
+        public bool ShouldSerializeNumberValue()
+        {
+            return __pbn__kind.Is(2);
+        }
+        public void ResetNumberValue()
+        {
+            global::ProtoBuf.DiscriminatedUnion64Object.Reset(ref __pbn__kind, 2);
+        }
+
+        [global::ProtoBuf.ProtoMember(3, Name = @"string_value")]
+        [global::System.ComponentModel.DefaultValue("")]
+        public string StringValue
+        {
+            get { return __pbn__kind.Is(3) ? ((string)__pbn__kind.Object) : ""; }
+            set { __pbn__kind = new global::ProtoBuf.DiscriminatedUnion64Object(3, value); }
+        }
+        public bool ShouldSerializeStringValue()
+        {
+            return __pbn__kind.Is(3);
+        }
+        public void ResetStringValue()
+        {
+            global::ProtoBuf.DiscriminatedUnion64Object.Reset(ref __pbn__kind, 3);
+        }
+
+        [global::ProtoBuf.ProtoMember(4, Name = @"bool_value")]
+        public bool BoolValue
+        {
+            get { return __pbn__kind.Is(4) ? __pbn__kind.Boolean : default(bool); }
+            set { __pbn__kind = new global::ProtoBuf.DiscriminatedUnion64Object(4, value); }
+        }
+        public bool ShouldSerializeBoolValue()
+        {
+            return __pbn__kind.Is(4);
+        }
+        public void ResetBoolValue()
+        {
+            global::ProtoBuf.DiscriminatedUnion64Object.Reset(ref __pbn__kind, 4);
+        }
+
+        [global::ProtoBuf.ProtoMember(5, Name = @"struct_value")]
+        public Struct StructValue
+        {
+            get { return __pbn__kind.Is(5) ? ((Struct)__pbn__kind.Object) : default(Struct); }
+            set { __pbn__kind = new global::ProtoBuf.DiscriminatedUnion64Object(5, value); }
+        }
+        public bool ShouldSerializeStructValue()
+        {
+            return __pbn__kind.Is(5);
+        }
+        public void ResetStructValue()
+        {
+            global::ProtoBuf.DiscriminatedUnion64Object.Reset(ref __pbn__kind, 5);
+        }
+
+        [global::ProtoBuf.ProtoMember(6, Name = @"list_value")]
+        public ListValue ListValue
+        {
+            get { return __pbn__kind.Is(6) ? ((ListValue)__pbn__kind.Object) : default(ListValue); }
+            set { __pbn__kind = new global::ProtoBuf.DiscriminatedUnion64Object(6, value); }
+        }
+        public bool ShouldSerializeListValue()
+        {
+            return __pbn__kind.Is(6);
+        }
+        public void ResetListValue()
+        {
+            global::ProtoBuf.DiscriminatedUnion64Object.Reset(ref __pbn__kind, 6);
+        }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public partial class ListValue : global::ProtoBuf.IExtensible
+    {
+        private global::ProtoBuf.IExtension __pbn__extensionData;
+        global::ProtoBuf.IExtension global::ProtoBuf.IExtensible.GetExtensionObject(bool createIfMissing)
+        {
+            return global::ProtoBuf.Extensible.GetExtensionObject(ref __pbn__extensionData, createIfMissing);
+        }
+        public ListValue()
+        {
+            Values = new global::System.Collections.Generic.List<Value>();
+            OnConstructor();
+        }
+
+        partial void OnConstructor();
+
+        [global::ProtoBuf.ProtoMember(1, Name = @"values")]
+        public global::System.Collections.Generic.List<Value> Values { get; private set; }
+
+    }
+
+    [global::ProtoBuf.ProtoContract()]
+    public enum NullValue
+    {
+        [global::ProtoBuf.ProtoEnum(Name = @"NULL_VALUE")]
+        NullValue = 0,
+    }
+
 }
 
 #pragma warning restore 0612, 0618, 1591, 3021

@@ -49,7 +49,7 @@ namespace namaichi.rec
 				string id, string groupId, string fcId, 
 				string vpRes,
 				bool isLog, TimeShiftConfig tsConfig, 
-				IRecorderProcess rp, RedirectLogin rl)
+				IRecorderProcess rp, RedirectLogin rl, string token)
 		{
 			/*
 			(string uri, string thread,
@@ -87,6 +87,7 @@ namespace namaichi.rec
 			isConvertSpace = bool.Parse(rm.cfg.get("IsCommentConvertSpace"));
 			commentConvertStr = rm.cfg.get("commentConvertStr");
 			isNormalizeComment = bool.Parse(rm.cfg.get("IsNormalizeComment"));
+			this.token = token;
 		}
 		override public void save() {
 			if (!bool.Parse(rm.cfg.get("IsgetComment"))) {
@@ -100,12 +101,14 @@ namespace namaichi.rec
 			}
 			*/
 			
+			/*
 			token = getToken();
 			if (token == null) {
 				util.debugWriteLine("tscg chPlus token no");
 				form.addLogText("コメントのtokenが取得できませんでした");
 				return;
 			}
+			*/
 			//var _baseDt = vpRes.IndexOf("\"live_started_at\":null") > -1 ?
 			//		util.getRegGroup(vpRes, "\"released_at\":\"(.+?)\"") :
 			//		util.getRegGroup(vpRes, "\"live_started_at\":\"(.+?)\"");
@@ -185,25 +188,14 @@ namespace namaichi.rec
 		}
 		/*
 		string getUrl(string dt) {
-			var url = "https://comm-api.sheeta.com/messages.history?limit=120&oldest=";
+			//var url = "https://comm-api.sheeta.com/messages.history?limit=120&oldest=";
+			//var url = "https://api.messaging.sheeta.com/messages.history?latest_playback_time=0&limit=120&inclusive=false";
 			//var dt = latest.ToString("yyyy-MM-ddTHH:mm:ss.000Z");
 			//"2022-04-20T12%3A03%3A27.000Z";
-			
-			return url + dt + "&sort_direction=asc";
+			//return url + dt + "&sort_direction=asc";
 		}
 		*/
-		string getToken() {
-			var url = "https://api.nicochannel.jp/fc/video_pages/" + id + "/comments_user_token";
-			var h = util.getHeader();
-			h["fc_site_id"] = fcId;
-			h["fc_use_device"] = "null";
-			h["Referer"] = "https://nicochannel.jp/";
-			var _auth = rl.getAuth();
-			if (_auth != null) h.Add("Authorization", "Bearer " + _auth);
-			var token = new Curl().getStr(url, h, CurlHttpVersion.CURL_HTTP_VERSION_2TLS);
-			if (token == null) return null; 
-			return util.getRegGroup(token, "\"access_token\":\"(.+?)\"");
-		}
+		
 		void saveChat(ChatInfo chatinfo) {
 			try {
 				XDocument chatXml;
@@ -261,15 +253,16 @@ namespace namaichi.rec
 							
 						}
 						
-			            
+						var oriVpos = (chatinfo.date - ri.si.openTime) * 100;
 						var isMeetStartTimeSave = !tsConfig.isAfterStartTimeComment ||
-              					//chatinfo.date > ri.si._openTime + tsConfig.timeSeconds - 10;
-								chatinfo.vpos > tsConfig.timeSeconds * 100 - 1000;
+              					//chatinfo.date > ri.si.openTime + tsConfig.timeSeconds - 10;
+								//chatinfo.vpos > tsConfig.timeSeconds * 100 - 1000;
+								oriVpos > tsConfig.timeSeconds * 100 - 1000;
 						var isMeetEndTimeSave = !tsConfig.isBeforeEndTimeComment || 
 									tsConfig.endTimeSeconds == 0 || 
-	  								//chatinfo.date < ri.si._openTime + tsConfig.endTimeSeconds + 10;
-									chatinfo.vpos < tsConfig.endTimeSeconds * 100 + 1000;
-						
+	  								//chatinfo.date < ri.si.openTime + tsConfig.endTimeSeconds + 10;
+									//chatinfo.vpos < tsConfig.endTimeSeconds * 100 + 1000;
+									oriVpos < tsConfig.endTimeSeconds * 100 + 1000;
 						if (!isMeetStartTimeSave || s == lastRealTimeComment)
 							isReachStartTimeSave = true;
 							
@@ -330,20 +323,16 @@ namespace namaichi.rec
 				util.debugWriteLine("end proccess d");
 				
 				if (rp.ri.isChase && lastRealTimeComment == null && rp.chaseCommentBuf != null) {
-					while (rp.chaseCommentBuf.Count == 0 
-					       && rm.rfu == rfu) Thread.Sleep(1000);
+					//while (rp.chaseCommentBuf.Count == 0 
+					//       && rm.rfu == rfu) Thread.Sleep(1000);
 					rp.chaseCommentSum();
 				}
 				
 				util.debugWriteLine("end proccess c");
 				
 				if (!isWrite) return;
-				
-				
-				
-					
-					
-					var fileName = util.getOkCommentFileName(rm.cfg, recFolderFile, id, true, false);
+				 
+					var fileName = util.getOkCommentFileName(bool.Parse(rm.cfg.get("IsgetcommentXml")), rm.cfg.get("EngineMode"), rm.cfg.get("segmentSaveType"), recFolderFile, id, true, false);
 					
 					if (rm.cfg.get("fileNameType") == "10")
 						fileName = fileName.Replace("{w}", rp.visitCount.ToString()).Replace("{c}", rp.commentCount.ToString());

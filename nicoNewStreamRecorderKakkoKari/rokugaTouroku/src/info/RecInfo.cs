@@ -120,9 +120,10 @@ namespace rokugaTouroku.info
          	    	!string.IsNullOrEmpty(hig.title)) 
          		title = hig.title;
 			if (string.IsNullOrEmpty(host) && 
-         	    	!string.IsNullOrEmpty(hig.userId)) {
-         		var _host = hig.userName;
-         		if (_host != null) host = _host;
+         	    	!string.IsNullOrEmpty(hig.userName)) {
+         		//var _host = hig.userName;
+         		//if (_host != null) host = _host;
+         		host = hig.userName;
          	}
          	if (string.IsNullOrEmpty(communityName) && 
          	    	!string.IsNullOrEmpty(hig.communityId)) {
@@ -139,6 +140,18 @@ namespace rokugaTouroku.info
          		samuneUrl = hig.thumbnail;
          		samune = util.getSamune(samuneUrl);
          	}
+         	if (string.IsNullOrEmpty(startTime) && 
+         	    	hig.dt != DateTime.MinValue)
+         		startTime = hig.dt.ToString("MM/dd(ddd) HH:mm:ss");
+         	if (string.IsNullOrEmpty(endTime) && 
+         	    	hig.endDt != DateTime.MinValue)
+         		endTime = hig.endDt.ToString("MM/dd(ddd) HH:mm:ss");
+         	if (hig.dt != DateTime.MinValue && hig.endDt != DateTime.MinValue) {
+         		programTime = (hig.endDt - hig.dt).ToString("h'時間'm'分's'秒'");
+         		if ((hig.endDt - hig.dt) > TimeSpan.FromDays(1))
+         			programTime = (hig.endDt - hig.dt).Days + "日" + programTime; 
+         	}
+         	
          	form.updateRecListCell(this);
          	if (form.displayingRi == this)
          		form.displayRiInfo(this, null, null, true);

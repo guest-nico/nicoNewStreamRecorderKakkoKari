@@ -23,6 +23,7 @@ namespace namaichi.rec
 		public string type = null;
 		public string title = null;
 		public DateTime dt = DateTime.MinValue;
+		public DateTime endDt = DateTime.MinValue;
 		public string description = null;
 		public string[] tags = null;
 		public string thumbnail = null;
@@ -36,11 +37,16 @@ namespace namaichi.rec
 			var url =  "https://live.nicovideo.jp/watch/" + lvid;
 			//var res = util.getPageSource(url, null);
 			var res = util.getPageSourceCurl(url, null, null);
+			var data = System.Web.HttpUtility.HtmlDecode(res);
 			if (res == null) return false;
 			
-			title = util.getRegGroup(res, "<meta property=\"og:title\" content=\"(.*?)\"");
+			//title = util.getRegGroup(res, "<meta property=\"og:title\" content=\"(.*?)\"");
+			title = util.getRegGroup(data, "\"title\"\\:\"(.+?)\",");
+			if (title == null) title = util.getRegGroup(data, "visualProviderType\":\"(community|channel)\",\"title\":\"(.*?)\",", 2);
 			type = util.getRegGroup(res, "\"content_type\":\"(.+?)\"");
 			
+			setTimeInfo(data, lvid);
+			/*
 			var _dt = util.getRegGroup(res, "(\\d{4}/\\d{1,2}/\\d{1,2}.{0,10}\\d{1,2}:\\d{1,2}(:\\d{1,2})*)");
 			if (_dt != null) {
 				util.debugWriteLine("dt0 " + _dt);
@@ -50,6 +56,7 @@ namespace namaichi.rec
 			} else {
 //				util.debugWriteLine("not dt res " + res);
 			}
+			*/
 			var isJikken = res.IndexOf("siteId&quot;:&quot;nicocas") > -1;
 			var ret = false;
 			if (isJikken) {
@@ -100,6 +107,7 @@ namespace namaichi.rec
 				if (type == "official") {
 					communityId = util.getRegGroup(data, "\"socialGroup\".+?\"id\".\"(.+?)\"");
 //					if (communityId == null) communityId = "official";
+					userName = util.getRegGroup(data, "\"supplier\".+?\"name\".\"(.*?)\"");
 					userId = null;
 //					communityId = null;
 					
@@ -162,6 +170,33 @@ namespace namaichi.rec
 			if (samuneUrl == null) samuneUrl = util.getRegGroup(data, "\"thumbnail_url\":\"(.+?)\"");
 			return samuneUrl; 
 			//return util.getRegGroup(res, "<meta property=\"og:image\" content=\"(.+?)\"");
+		}
+		void setTimeInfo(string data, string lvid) {
+			//if (data == null) return DateTime.MinValue;
+			if (data == null) return;
+			
+			var status = (data == null) ? null : util.getRegGroup(data, "\"status\":\"(.+?)\"");
+			
+			long _dt = 0, _endDt = 0;
+			if (lvid.StartsWith("lv")) {
+				if (long.TryParse(util.getRegGroup(data, "\"beginTime\":(\\d+)"), out _dt))
+					dt = util.getUnixToDatetime(_dt);
+				if (status == "ENDED" && long.TryParse(util.getRegGroup(data, "\"endTime\":(\\d+)"), out _endDt))
+					endDt = util.getUnixToDatetime(_endDt);
+				//return DateTime.MinValue;
+			} else {
+				string startTimeDtStr = util.getRegGroup(data, "\"live_started_at\":\"(.+?)\"");
+				if (startTimeDtStr == null) startTimeDtStr = util.getRegGroup(data, "\"live_scheduled_start_at\":\"(.+?)\"");
+				if (startTimeDtStr == null) startTimeDtStr = util.getRegGroup(data, "\"released_at\":\"(.+?)\"");
+				string endTimeDtStr = util.getRegGroup(data, "\"live_finished_at\":\"(.+?)\"");
+				if (endTimeDtStr == null) endTimeDtStr = util.getRegGroup(data, "\"live_scheduled_end_at\":\"(.+?)\"");
+				
+				if (startTimeDtStr != null)
+					dt = DateTime.Parse(startTimeDtStr) + TimeSpan.FromHours(9);
+				if (status == "ENDED" && endTimeDtStr != null)
+					endDt = DateTime.Parse(endTimeDtStr) + TimeSpan.FromHours(9);
+				
+			}
 		}
 	}
 }

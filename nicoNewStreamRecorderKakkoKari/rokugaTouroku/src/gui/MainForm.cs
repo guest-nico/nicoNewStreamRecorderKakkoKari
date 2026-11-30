@@ -742,8 +742,13 @@ namespace rokugaTouroku
 				keikaTimeLabel.Text = ri.keikaTime;
 			});
 			while (ri == displayingRi && (ri.state == "録画中" || ri.state == "待機中")) {
+				if (!string.IsNullOrEmpty(ri.endTime)) {
+					keikaTimeLabel.Text = "";
+					break;
+				}
+				
 				if (ri.keikaTimeStart == DateTime.MinValue) {
-					Thread.Sleep(500);
+					Thread.Sleep(1000);
 					continue;
 				}
 				var keikaDt = DateTime.Now - ri.keikaTimeStart;

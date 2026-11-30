@@ -14,6 +14,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -44,6 +45,7 @@ namespace namaichi.rec
 		
 		string videoId = null;
 		string fcId = null;
+		string groupId = null;
 		//string audienceToken = null;
 		string sessionId = null;
 		//string auth = null;
@@ -58,6 +60,12 @@ namespace namaichi.rec
 		private DateTime lastEndProgramCheckTime = DateTime.Now;
 		//TimeShiftCommentGetter_chPlus tscg = null;
 		public RedirectLogin rl = null;
+		WebSocket ws = null;
+		public StreamWriter commentSW;
+		bool isGetXml = true;
+		bool isGetCommentXmlInfo = false;
+		string engineMode = "0";
+		string segmentSaveType = "0";
 		
 		public ChannelPlusRecorder(string url, MainForm form, RecordingManager rm, string id, RecordFromUrl rfu)
 		{
@@ -77,6 +85,10 @@ namespace namaichi.rec
 			
 			container = new CookieContainer();
 			
+			isGetXml = bool.Parse(rm.cfg.get("IsgetcommentXml"));
+			isGetCommentXmlInfo = bool.Parse(rm.cfg.get("IsgetcommentXmlInfo"));
+			engineMode = rm.cfg.get("EngineMode");
+			segmentSaveType = rm.cfg.get("segmentSaveType");
 		}
 		public int run() {
 			if (!videoPageCurl.isInitialized()) {
@@ -102,11 +114,7 @@ namespace namaichi.rec
 			while (rm.rfu == rfu) {
 				videoId = util.getRegGroup(id, ".+/(.+)");
 				//var videoPageUrl = "https://nfc-api.nicochannel.jp/fc/video_pages/" + videoId;
-				var videoPageUrl = "https://api.nicochannel.jp/fc/video_pages/" + videoId;
-				h["fc_site_id"] = fcId;
-				h["fc_use_device"] = "null";
-				h["Referer"] = "https://nicochannel.jp/";
-				var vpRes = videoPageCurl.getStr(videoPageUrl, h, CurlHttpVersion.CURL_HTTP_VERSION_2TLS);
+				var vpRes = getVpRes();
 				util.debugWriteLine(vpRes);
 				if (vpRes == null) {
 					Thread.Sleep(30000);
@@ -123,8 +131,8 @@ namespace namaichi.rec
 				ri = new RecordInfo(_si, pageType, false);
 				setFormInfo(vpRes);
 				
-				if (pageType == 7) {
-					return _rec(vpRes);
+				if (pageType == 0 || pageType == 7) {
+					return _rec(vpRes, pageType);
 				} else if (pageType == 2) {
 					form.addLogText("放送を取得できませんでした。");
 					return 2;
@@ -138,19 +146,36 @@ namespace namaichi.rec
 			}
 			return 2;
 		}
+		string getVpRes() {
+			var videoPageUrl = "https://api.nicochannel.jp/fc/video_pages/" + videoId;
+			var h = util.getHeader(null, "https://nicochannel.jp", null);
+			h["fc_site_id"] = fcId;
+			h["fc_use_device"] = "null";
+			h["Referer"] = "https://nicochannel.jp/";
+			var vpRes = videoPageCurl.getStr(videoPageUrl, h, CurlHttpVersion.CURL_HTTP_VERSION_2TLS, "GET", null, true);
+			var date = util.getRegGroup(vpRes, "date:(.+)");
+			DateTime _dt = DateTime.MinValue;
+			if (date != null && DateTime.TryParse(date, out _dt))
+				serverTime = util.getUnixTime(_dt);
+			return vpRes;
+		}
 		public int getPageType(string vpRes) {
 			if (vpRes.IndexOf("\"authenticated_url\":\"https://") > -1) 
 				return vpRes.IndexOf("\"live_finished_at\":\"2") > -1 ? 7 : 0;
 			return 2;
 		}
-		int _rec(string res) {
+		int _rec(string res, int pageType) {
 			rl = new RedirectLogin(this, ri.si);
 			var _auth = rl.getAuth();
 			util.debugWriteLine("_rec getAuth " + _auth);
 			if (_auth == null) form.addLogText("ニコニコチャンネルプラスに非ログインで開始を試みます");
 			
-			
-			ri.set(false, rm.cfg, rm.form);
+			var isChaseCheck = rm.form.isChaseChkBtn.Checked;
+			if (isChaseCheck && pageType != 0) {
+				rm.form.addLogText("追いかけ再生ができませんでした");
+				return 2;
+			}
+			ri.set(isChaseCheck, rm.cfg, rm.form);
 			if (!ri.setTimeShiftConfig(rm, false)) {
 				util.debugWriteLine("not setTimeshiftConfig");
 				return 2;
@@ -167,12 +192,13 @@ namespace namaichi.rec
 				return 2;
 			}
 			
-			var rt = Task.Run(() => record());
+			//var rt = Task.Run(() => record());
 			var rs = Task.Run(() => saveComment(res));
 			var ds = Task.Run(() => displaySchedule());
 			while (rm.rfu == rfu && IsRetry) {
-				Thread.Sleep(1000);
-				if (util.isTaskEnd(rt) && util.isTaskEnd(rs)) break;
+			Thread.Sleep(1000);
+				//if (util.isTaskEnd(rt) && util.isTaskEnd(rs)) break;
+				if (util.isTaskEnd(rs)) break;
 			}
 			
 			try {
@@ -185,6 +211,8 @@ namespace namaichi.rec
 			} catch (Exception e) {
 				util.debugWriteLine(e.Message + e.Source + e.StackTrace);
 			}
+			commentEndProcess();
+			
 			return 0;
 		}
 		bool setParams(string res) {
@@ -246,6 +274,7 @@ namespace namaichi.rec
 					var _auth = rl.getAuth();
 					if (_auth != null) h.Add("Authorization", "Bearer " + _auth);
 					var res = videoPageCurl.getStr(url, h, CurlHttpVersion.CURL_HTTP_VERSION_2TLS, "POST", "{}");
+					if (res == null) return null;
 					return util.getRegGroup(res, "\"session_id\":\"(.+?)\"");
 				} catch (Exception e) {
 					util.debugWriteLine(e.Message + e.Source + e.StackTrace);
@@ -274,7 +303,7 @@ namespace namaichi.rec
 				}
 				var d = new Dictionary<string, string>();
 				for (var i = 0; i < names.Count; i++)
-					d.Add(names[i].Value.Replace("RESOLUTION=", ""), urls[i].Value);
+					d[names[i].Value.Replace("RESOLUTION=", "")] = urls[i].Value;
 				return getBestGettableQuolity(d);
 			} catch (Exception e) {
 				util.debugWriteLine(e.Message + e.Source + e.StackTrace);
@@ -322,17 +351,257 @@ namespace namaichi.rec
 			}
 		}
 		void saveComment(string vpRes) {
-			var group_id = util.getRegGroup(vpRes, "\"comment_group_id\":\"(.+?)\"");
-			//var url = "https://comm-api.sheeta.com/messages.history?limit=120&oldest=2022-04-20T12:03:28.000Z&sort_direction=asc";
+			if (groupId == null)
+				groupId = util.getRegGroup(vpRes, "\"comment_group_id\":\"(.+?)\"");
+			var token = getToken();
+			if (token == null || groupId == null) {
+				rm.form.addLogText((token == null ? "token" : "group_id") + "が見つかりませんでした");
+				return;
+			}
 			try {
-				if (ri.si.isTimeShift) {
-					if (tscg == null) 
-						tscg = new TimeShiftCommentGetter_chPlus(form, rm, rfu, ri, videoId, group_id, fcId, vpRes, true, ri.timeShiftConfig, this, rl);
-					tscg.save();
+				if (!ri.si.isTimeShift || ri.isChase) {
+					getRealTimeComment(token);
 				}
+				if (ri.si.isTimeShift) {
+					tscg = new TimeShiftCommentGetter_chPlus(form, rm, rfu, ri, videoId, groupId, fcId, vpRes, true, ri.timeShiftConfig, this, rl, token);
+					tscg.save();
+					if (!ri.isChase) IsRetry = false;
+				}
+				
 			} catch (Exception e) {
 				util.debugWriteLine(e.Message + e.Source + e.StackTrace);
 			}
+		}
+		void getRealTimeComment(string token) {
+			connectWs(token);
+		}
+		void connectWs(string token) {
+			var wsTokenUrl = "https://api.messaging.sheeta.com/ws-token";
+			var h = util.getHeader();
+			h["Referer"] = "https://nicochannel.jp/";
+			h["Accept"] = "application/json, text/plain, */*";
+			h["Content-Type"] = "application/json";
+			var d = "{\"token\":\"" + token + "\"}";
+			var wsToken = new Curl().getStr(wsTokenUrl, h, CurlHttpVersion.CURL_HTTP_VERSION_3, "POST", d);
+			if (wsToken == null) {
+				rm.form.addLogText("WebSocketのtokenが取得できませんでした");
+				return;
+			}
+			wsToken = util.getRegGroup(wsToken, "token\":\"(.+?)\""); 
+			if (wsToken == null) {
+				rm.form.addLogText("WebSocketのtokenを正常に取得できませんでした token_" + wsToken);
+				return;
+			}
+			
+			var fileName = util.getOkCommentFileName(isGetXml, engineMode, segmentSaveType, ri.recFolderFile[1], ri.si.lvid, false, false);
+			
+			if (commentSW == null) {
+				commentSW = new StreamWriter(fileName, false, System.Text.Encoding.UTF8);
+				if (isGetXml) {
+					commentSW.WriteLine("<?xml version='1.0' encoding='UTF-8'?>");
+					if (!isGetCommentXmlInfo) 
+						commentSW.WriteLine("<packet>");
+				} else {
+					commentSW.WriteLine("[");
+				}
+				commentSW.Flush();
+			}
+							
+			var url = "wss://api.messaging.sheeta.com/websocket/" + groupId + "?ws_token=" + wsToken;
+			ws = new WebSocket(url, "", null, null, util.userAgent, "", WebSocketVersion.Rfc6455, null, SslProtocols.Tls12 | SslProtocols.Tls11 | SslProtocols.Tls);
+			ws.Proxy = util.wsProxy;
+			ws.Opened += onOpen;
+			ws.Closed += onClose;
+			ws.DataReceived += onDataReceive;
+			ws.MessageReceived += onMessageReceive;
+			ws.Error += onError;
+			
+			ws.Open();
+			Task.Run(() => pingSender());
+		}
+		private void onOpen(object sender, EventArgs e) {
+			util.debugWriteLine("ws open");
+			
+			if (sender != ws) {
+				((WebSocket)sender).Close();
+				util.debugWriteLine("hukusuu ws close " + sender + "/" + ws);
+			}
+		}
+		void wsClose(WebSocket _ws) {
+			if (_ws == null) return;
+			try {
+				ws.Close();
+			} catch (Exception e) {
+				util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+			}
+		}
+		private void onClose(object sender, EventArgs e) {
+			util.debugWriteLine("on close " + e.ToString() + " ws hash " + sender.GetHashCode() + " istimeshift " + ri.si.isTimeShift);
+			if (!IsRetry) return;
+			
+			Task.Run(() => {
+			    endProgramCheck();
+			});
+			Thread.Sleep(10000);
+			
+			var isActiveWs = (WebSocket)sender == ws;
+			if (rm.rfu == rfu && !isEndProgram && isActiveWs) {
+				//connectUntilOk();
+				var token = getToken();
+				connectWs(token);
+			}
+		}
+		
+		public void endProgramCheck() {
+			util.debugWriteLine("end check");
+			
+			var vpRes = getVpRes();
+			util.debugWriteLine(vpRes);
+			if (vpRes == null) {
+				Thread.Sleep(30000);
+				return;
+			}
+			
+			var pageType = getPageType(vpRes);
+			var isEnded = vpRes.IndexOf("\"live_finished_at\":null") == -1 || vpRes.IndexOf("\"live_scheduled_start_at\":null") > -1;
+				
+			if (isEnded) {
+		        util.debugWriteLine("isEndprogram websocket");
+				IsRetry = false;
+				isEndProgram = true;
+				endTime = DateTime.Now;
+			}
+		}
+		private void onError(object sender, SuperSocket.ClientEngine.ErrorEventArgs e) {
+			util.debugWriteLine("on error " + e.Exception.Message + " ws " + sender.GetHashCode());
+		}
+		private void onDataReceive(object sender, WebSocket4Net.DataReceivedEventArgs e) {
+			util.debugWriteLine("on data " + e.Data);
+		}
+		private void onMessageReceive(object sender, MessageReceivedEventArgs e) {
+			util.debugWriteLine("receive " + e.Message);
+			if (!IsRetry) {
+				wsClose(ws);
+				return;
+			}
+			
+			if (sender != ws) {
+				((WebSocket)sender).Close();
+				util.debugWriteLine("hukusuu ws close " + sender + "/" + ws);
+			}
+			
+			if (ws == null) return;
+			
+			onMessageReceiveCore(e.Message);
+		}
+		internal void onMessageReceiveCore(string message) {
+			if (message == "pong") return;
+			
+			wsChPlusMsgInfo i = null;
+			try {
+				i = JsonConvert.DeserializeObject<wsChPlusMsgInfo>(message);
+			} catch (Exception e) {
+				util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+				#if DEBUG
+					rm.form.addLogText("mes:" + message + " " + e.Message + e.Source + e.StackTrace + e.TargetSite);
+				#endif
+				return;
+			}
+			if (i._event == "message_received") {
+				try {
+					var chat = i.data.getChat();
+					XDocument chatXml = chat.getFormatXml(serverTime);
+					var s = chatXml.ToString();
+					
+					if (!ri.si.isTimeShift || (ri.isChase && chaseCommentBuf == null)) {
+						commentSW.WriteLine(s + (!isGetXml ? "," : ""));
+						commentSW.Flush();
+					} else {
+						chaseCommentBuf.Add(s + (!isGetXml ? "," : ""));
+					}
+					
+					rm.form.addComment(chat, rm, ri);
+				} catch (Exception e) {
+					util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+				}
+			} else if (i._event == "broadcast_received") {
+				if (message.IndexOf("finishing_broadcast") > -1) {
+					Task.Run(() => {
+			         	Thread.Sleep(60000);
+			         	IsRetry = false;
+					});
+				}
+			}
+			
+			//{"event":"message_received","data":{"id":"242f0663-6e18-4f86-a205-60a0005c5cc0","message":"çã£æï¼","group_id":"ccaf3698-ce93-4abc-8c69-87bb06613604","sender_id":"a43cdb82-0acf-42d3-89a4-b0c64ec10101","mentions":[],"priority":false,"playback_time":45282,"nickname":"ã²ã¹ã","end_time_in_seconds":null,"created_at":"2026-11-19T17:36:11.960Z","updated_at":"2026-11-19T17:36:11.960Z","sent_at":"2026-11-19T17:36:11.960Z"}}
+			//{"event":"group_updated","data":{"id":"ccaf3698-ce93-4abc-8c69-87bb06613604","created_at":"2026-11-16T07:42:51.102Z","updated_at":"2026-11-19T17:36:12.000Z","member_length":7,"message_count":0,"meta":null,"status":1}}
+		}
+		void  pingSender() {
+			var lastPongTime = DateTime.Now;
+			while (ws != null) {
+				Thread.Sleep(25000);
+				try {
+					ws.Send("ping");
+				} catch (Exception e) {
+					util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+					break;
+				}
+			}
+		}
+		string getToken() {
+			string ret = null;
+			var url = "https://api.nicochannel.jp/fc/video_pages/" + videoId + "/comments_user_token";
+			var h = util.getHeader();
+			h["fc_site_id"] = fcId;
+			h["fc_use_device"] = "null";
+			h["Referer"] = "https://nicochannel.jp/";
+			var _auth = rl.getAuth();
+			if (_auth != null) h.Add("Authorization", "Bearer " + _auth);
+			var token = new Curl().getStr(url, h, CurlHttpVersion.CURL_HTTP_VERSION_2TLS);
+			if (token != null) {
+				ret = util.getRegGroup(token, "\"access_token\":\"(.+?)\"");
+			}
+			if (ret == null) {
+				util.debugWriteLine("tscg chPlus token no");
+				form.addLogText("コメントのtokenが取得できませんでした");
+			}
+			return ret;
+		}
+		private void writeXmlStreamInfo(StreamWriter w) {
+			w.WriteLine("<packet xmlns=\"http://posite-c.jp/niconamacommentviewer/commentlog/\">");
+			w.WriteLine("<RoomLabel>room</RoomLabel>");
+		}
+		void commentEndProcess() {
+			if (commentSW != null) {
+				var n = ((FileStream)commentSW.BaseStream).Name;
+				try {
+					if (isGetXml) {
+						commentSW.WriteLine("</packet>");
+					} else {
+						commentSW.WriteLine("]");
+					}
+					commentSW.Flush();
+					commentSW.Close();
+				} catch (Exception e) {
+					util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+				}
+				try {
+					var format = rm.cfg.get("filenameformat");
+					if (rm.cfg.get("fileNameType") == "10" && 
+					    	(format.IndexOf("{w}") > -1 || format.IndexOf("{c}") > -1)) {
+						
+						string visit = "0", comment = "0";
+						if (getStatistics("", null, out visit, out comment)) {
+							if (File.Exists(n)) {
+								File.Move(n, n.Replace("{w}", visit).Replace("{c}", comment));
+							}
+						}
+					}
+				} catch (Exception e) {
+					util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+				}
+			}
+			wsClose(ws);
 		}
 		override public void reConnect() {
 			
@@ -355,24 +624,51 @@ namespace namaichi.rec
 		override internal bool getStatistics(string lvid, CookieContainer cc, out string visit, out string comment) {
 			visit = "0";
 			comment = "0";
-			var videoPageUrl = "https://nfc-api.nicochannel.jp/fc/video_pages/" + videoId;
-			var h = util.getHeader(null, "https://nicochannel.jp");
-			var _auth = rl.getAuth();
-			if (_auth != null) h.Add("Authorization", "Bearer " + _auth);
-			var vpRes = videoPageCurl.getStr(videoPageUrl, h, CurlHttpVersion.CURL_HTTP_VERSION_2TLS);
-			util.debugWriteLine(vpRes);
-			if (vpRes == null) {
-				return false;
-			}
-			var _visit = util.getRegGroup(vpRes, "\"number_of_comments\":(\\d+)");
-			var _comment = util.getRegGroup(vpRes, "\"total_views\":(\\d+)");
+			var vpRes = getVpRes();
+			if (vpRes == null) return false;
+			
+			var _comment = util.getRegGroup(vpRes, "\"number_of_comments\":(\\d+)");
+			var _visit = util.getRegGroup(vpRes, "\"total_views\":(\\d+)");
 			if (_visit == null || _comment == null) return false;
 			visit = _visit;
 			comment = _comment;
 			return true;
 		}
 		override public void stopRecording() {}
-		override public void chaseCommentSum() {}
+		override public void chaseCommentSum() {
+			util.debugWriteLine("chaseCommentSum " + gotTsCommentList.Count() + " " + chaseCommentBuf.Count);
+			var gotComList = new List<string>();
+			gotComList.AddRange(gotTsCommentList);
+			while (true) {
+				try {
+					for (var i = 0; i < chaseCommentBuf.Count; i++) {
+						var c = chaseCommentBuf[i];
+						if (gotComList.IndexOf(c) > -1) {
+							gotComList.Remove(c);
+							util.debugWriteLine("remove gotcomlist " + c);
+						}
+					}
+					break;
+				} catch (Exception e) {
+					util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+				}
+			}
+			
+			util.debugWriteLine("chasecomment sum gotts " + (gotTsCommentList.Length == 0 ? "no" : gotTsCommentList[0]));
+			util.debugWriteLine("chasecomment sum chasecombuf " + (chaseCommentBuf.Count == 0 ? "no" : chaseCommentBuf[0]));
+			
+			try {
+				for (var i = 0; i < gotComList.Count; i++) {
+					commentSW.WriteLine(gotComList[i] + (isGetXml ? "" : ","));
+				}
+				foreach (var c in chaseCommentBuf)
+					commentSW.WriteLine(c + (isGetXml ? "" : ","));
+				commentSW.Flush();
+				chaseCommentBuf = null;
+			} catch (Exception e) {
+				util.debugWriteLine(e.Message + e.Source + e.StackTrace + e.TargetSite);
+			}
+		}
 		public void displaySchedule() {
 			try {
 				DateTime keikaTimeStart = DateTime.MinValue;
@@ -432,9 +728,10 @@ namespace namaichi.rec
 			_xml.Root.SetElementValue("thread", id);
 			_xml.Root.SetElementValue("vpos", playback_time * 100);
 			_xml.Root.SetElementValue("date", util.getUnixTime(DateTime.Parse(sent_at)));
-			_xml.Root.SetElementValue("date_usec", util.getUnixTime(DateTime.Parse(sent_at)));
+			_xml.Root.SetElementValue("date_usec", DateTime.Parse(sent_at).Millisecond * 1000);
 			_xml.Root.SetElementValue("mail", "");
 			_xml.Root.SetElementValue("user_id", sender_id);
+			_xml.Root.SetElementValue("nickname", nickname);
 			_xml.Root.SetElementValue("premium", priority ? "3" : "1");
 			_xml.Root.SetElementValue("content", message);
 			//_xml.Root.SetAttributeValue("anonymity", ""); 184 = 1
@@ -444,6 +741,13 @@ namespace namaichi.rec
 			return c;
 		}
 	}
+	
+	public class wsChPlusMsgInfo {
+		[JsonProperty("event")]
+		public string _event; //message_received group_updated
+		public chPlusMsgInfo data;
+	}
+	
 	public class M3u8Writer {
 		RecordingManager rm;
 		RecordFromUrl rfu;

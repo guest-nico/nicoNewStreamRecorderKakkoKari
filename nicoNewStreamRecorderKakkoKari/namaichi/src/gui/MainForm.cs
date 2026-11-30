@@ -443,13 +443,42 @@ namespace namaichi
 			});
 			player.setStatistics(visit, comment);
 		}
-       public void addComment(string time, string comment, string userId, string score, string color) {
+       //public void addComment(string time, string comment, string userId, string score, string color) {
+       public void addComment(ChatInfo chat, RecordingManager rm, RecordInfo ri) {
+       		
+       		if (ri.si.isTimeShift && !ri.isChase) return;
+       		
+       		
+       		if (chat.root.Equals("thread")) return;
+			if (chat.contents == "再読み込みを行いました<br>読み込み中のままの方はお手数ですがプレイヤー下の更新ボタンをお試し下さい") {
+				util.debugWriteLine("chat 再読み込みを行いました");
+				return;
+			}
+			if (chat.contents == null) return;
+
+			var __time = chat.vposOriginal / 100;
+
+			var isMinus = __time < 0;
+			if (isMinus) __time *= -1;
+			var h = (int)(__time / (60 * 60));
+			var m = (int)((__time % (60 * 60)) / 60);
+			var _m = (m < 10) ? ("0" + m.ToString()) : m.ToString();
+			var s = __time % 60;
+			var _s = (s < 10) ? ("0" + s.ToString()) : s.ToString();
+			var keikaTime = h + ":" + _m + ":" + _s + "";
+			if (isMinus) keikaTime = "-" + keikaTime;
+			
+			var color = (chat.premium == "3") ? "red" :
+				((chat.premium == "7") ? "blue" : "black");
+			var time = keikaTime;
+			
+			
 	       	if (!bool.Parse(config.get("IsDisplayComment"))) return;
-	       	if (isDuplicateComment(time, comment, userId))
+	       	if (isDuplicateComment(time, chat.contents, chat.userId))
 				return;
 	       	formAction(() => {
 		       	try {
-   	           		var rows = new string[]{time, comment, userId};
+   	           		var rows = new string[]{time, chat.contents, chat.userId};
 	       	       	commentList.Rows.Add(rows);
 	       	       	commentList.FirstDisplayedScrollingRowIndex = commentList.Rows.Count - 1;
 	       	       	while (commentList.Rows.Count > 20) {
@@ -458,11 +487,13 @@ namespace namaichi
 	       	       	
 	       	       	if (commentList.Tag == null)
 	       	       		commentList.Tag = new List<string[]>();
-	       	       	((List<string[]>)commentList.Tag).Add(new string[] {time, comment, userId, score, color});
+	       	       	((List<string[]>)commentList.Tag).Add(new string[] {time, chat.contents, chat.userId, chat.score, color});
 		       	} catch (Exception e) {
 		       		util.debugWriteLine(e.Message + " " + e.StackTrace + " " + e.Source + " " + e.TargetSite);
 		       	}
 			});
+	       	
+	       	if (rm.form.player != null) rm.form.player.addComment(keikaTime, chat.contents, chat.userId, chat.score, color);
        }
        bool isDuplicateComment(string time, string comment, string userId) {
 			try {

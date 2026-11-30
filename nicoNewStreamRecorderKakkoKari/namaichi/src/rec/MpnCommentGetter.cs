@@ -478,14 +478,17 @@ namespace namaichi.rec
 		string getNotificationV2(SimpleNotificationV2 n) {
 			var m = new List<string>();
 			if (n.Type == SimpleNotificationV2.NotificationType.Cruise) m.Add("/cruise " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.Emotion) m.Add("/emotion " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.Ichiba) m.Add("/ichiba " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.ProgramExtended) m.Add("/extended " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.RankingIn) m.Add("/ranking " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.Visited) m.Add("/visited " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.SupporterRegistered) m.Add("/SupporterRegistered " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.UserLevelUp) m.Add("/UserLevelUp " + n.Message);
-			if (n.Type == SimpleNotificationV2.NotificationType.Unknown) m.Add("/notify" + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.Emotion) m.Add("/emotion " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.Ichiba) m.Add("/ichiba " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.ProgramExtended) m.Add("/extended " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.RankingIn) m.Add("/ranking " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.Visited) m.Add("/visited " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.SupporterRegistered) m.Add("/SupporterRegistered " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.UserLevelUp) m.Add("/UserLevelUp " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.UserFollow) m.Add("/UserFollow " + n.Message);
+			else if (n.Type == SimpleNotificationV2.NotificationType.CreatorSupportGoalAchievement) m.Add("/CreatorSupport " + n.Message);
+			//else if (n.Type == SimpleNotificationV2.NotificationType.Unknown) m.Add("/notify " + n.Message);
+			else m.Add("/notify " + n.Message);
 			return string.Join(" ", m.ToArray());
 		}
 		string getStateComment(NicoliveState s) {
@@ -552,6 +555,49 @@ namespace namaichi.rec
 				l.Add(s.TrialPanel.panel.ToString());
 				l.Add(s.TrialPanel.UnqualifiedUser.ToString());
 			}
+			if (s.IchibaLauncher != null) {
+				l.Add("/IchibaLauncher");
+				if (s.IchibaLauncher.Items != null &&
+				    	s.IchibaLauncher.Items.Count > 0) {
+					foreach (IchibaLauncherItemSet.Item i in s.IchibaLauncher.Items) {
+						if (!i.Running) continue;
+						l.Add(i.Title + " ID:" + i.Id + " service:" + i.serviceName);
+					}
+				}
+				if (l.Count == 1) return null;
+				util.debugWriteLine("ichiba");
+			}
+			if (s.CreatorSupportGoalStatus != null) {
+				return null;
+				/*
+				#if DEBUG
+					var st = s.CreatorSupportGoalStatus;
+					if (st.Display && st.goalStatus != null) {
+						l.Add("/CreatorSupportGoalStatus");
+						l.Add(st.goalStatus.rewardDisplayName);
+						l.Add(st.goalStatus.currentPoint.ToString());
+						l.Add(st.goalStatus.progressRatio.ToString());
+					} else return null;
+				#endif
+				*/
+			}
+			if (s.StreamStateChange != null) {
+				return null;
+				/*
+				#if DEBUG
+					l.Add("/StreamStateChange");
+					//if (s.StreamStateChange.state != null)
+					l.Add(s.StreamStateChange.state.ToString());
+					rm.form.addLogText("/StreamStateChange");
+					return string.Join(" ", l.ToArray());
+				#endif
+				*/
+			}
+			if (s.AkashicState != null) {
+				return null;
+			}
+			if (l.Count == 0)
+				util.debugWriteLine("no content");
 			return string.Join(" ", l.ToArray());
 		}
 		string getOperatorCommentStr(OperatorComment c) {

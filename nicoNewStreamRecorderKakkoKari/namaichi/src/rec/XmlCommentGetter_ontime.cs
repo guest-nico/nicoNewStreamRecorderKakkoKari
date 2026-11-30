@@ -198,7 +198,8 @@ namespace namaichi.rec
 				((chat.premium == "7") ? "blue" : "black");
 			
 			if (!isTimeShift)
-				rm.form.addComment(keikaTime, chat.contents, chat.userId, chat.score, c);
+				//rm.form.addComment(keikaTime, chat.contents, chat.userId, chat.score, c);
+				rm.form.addComment(chat, rm, rp.ri);
 			
 		}
 		private bool getInfo(out string address, out string port, out string thread) {
@@ -226,7 +227,8 @@ namespace namaichi.rec
 				if (bool.Parse(isGetComment) && commentSW == null && !rfu.isPlayOnlyMode) {
 					var fName = (commentFileName == null) ? recFolderFile : incrementRecFolderFile(commentFileName);
 					commentFileName = fName;
-					var _commentFileName = util.getOkCommentFileName(rm.cfg, fName, lvid, isTimeShift, isRtmp);
+					var _commentFileName = ((WebSocketRecorder)rp).getOkCommentFileName(fName);
+					//var _commentFileName = util.getOkCommentFileName(rm.cfg, fName, lvid, isTimeShift, isRtmp);
 					var isExists = File.Exists(_commentFileName);
 					commentSW = new StreamWriter(_commentFileName, false, System.Text.Encoding.UTF8);
 					

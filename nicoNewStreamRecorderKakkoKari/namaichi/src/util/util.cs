@@ -36,8 +36,8 @@ class app {
 }
 */
 class util {
-	public static string versionStr = "ver0.89.27";
-	public static string versionDayStr = "2026/11/14";
+	public static string versionStr = "ver0.89.28";
+	public static string versionDayStr = "2026/12/01";
 	public static bool isShowWindow = true;
 	public static bool isStdIO = false;
 	public static double dotNetVer = 0;
@@ -150,8 +150,7 @@ class util {
 			
 			if (cfg.get("EngineMode") != "0" || isRtmp) segmentSaveType = "0";
 			
-			//bool _isTimeShift = isTimeShift;
-			if (cfg.get("EngineMode") != "0") _isTimeShift = false;
+			//if (cfg.get("EngineMode") != "0") _isTimeShift = false;
 	
 			name = getFileName(host, group, title, lvId, communityNum,  cfg, openTime, beginTime, userId);
 			if (name.IndexOf("\\") > -1) {
@@ -365,12 +364,14 @@ class util {
 			tsConfig.endTimeSeconds = 5025;
 			return getDokujiSetteiArg("放送者名", "チャンネル", "タイトル", "lv12345", "ch9876", _command, DateTime.Now, "1000", "user_session_12345_abcde", tsConfig, "https://proxy", "8080").Replace("{w}", "2").Replace("{c}", "1");
 	}
-	public static string getOkCommentFileName(config cfg, string fName, string lvid, bool isTimeShift, bool isRtmp) {
-		var kakutyousi = (cfg.get("IsgetcommentXml") == "true") ? ".xml" : ".json";
-		var engineMode = cfg.get("EngineMode");
-		if (cfg.get("segmentSaveType") == "0" || engineMode != "0" || isRtmp) {
+	public static string getOkCommentFileName(bool IsgetcommentXml, string engineMode, string segmentSaveType, string fName, string lvid, bool isTimeShift, bool isRtmp) {
+		var kakutyousi = IsgetcommentXml ? ".xml" : ".json";
+		//var engineMode = engineMode;
+		//if (segmentSaveType == "0" || engineMode != "0" || isRtmp) {
+		if (segmentSaveType == "0" || isRtmp) {
 			//renketu
-			if (isTimeShift && engineMode == "0" && !isRtmp) {
+			//if (isTimeShift && engineMode == "0" && !isRtmp) {
+			if (isTimeShift) {
 				var time = getRegGroup(fName, "(_\\d+h\\d+m\\d+s_)");
 				fName = fName.Replace(time, "");
 			}
